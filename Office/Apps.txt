@@ -1,0 +1,16 @@
+# One entry per line. Add # to hide an item. Reorder lines to reorder the menu.
+Chrome
+RingCentral
+Telegram
+AnyDesk
+Lightshot
+Microsoft365Business
+Microsoft365Enterprise
+Office2024Standard
+Office2024ProPlus
+
+# To add an app, remove the leading # or add a similar line.
+# machine 7zip.7zip
+# machine VideoLAN.VLC
+# machine Adobe.Acrobat.Reader.64-bit
+# user Microsoft.VisualStudioCode

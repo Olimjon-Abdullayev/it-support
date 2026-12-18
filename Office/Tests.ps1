@@ -73,3 +73,35 @@ $blocked=$false
 try { Install-Group @(2) $false } catch { $blocked=$_.Exception.Message -eq 'Invalid application scope.' }
 Assert $blocked 'Telegram excluded from elevated installation'
 Write-Host "$count checks passed."
+$script:apps=@(Convert-Menu (Get-Content "$PSScriptRoot/Apps.txt" -Raw))
+Assert ($apps.Count -gt 0) 'valid catalog'
+foreach ($id in 'O365BusinessRetail','O365ProPlusRetail','ProPlus2024Volume','Standard2024Volume') {
+    [xml]$xml=Get-OfficeXml $id
+    $add=$xml.Configuration.Add
+    Assert ($add.Product.ID -eq $id -and $add.OfficeClientEdition -eq '64' -and !$xml.Configuration.RemoveMSI -and $add.Product.Language.ID -eq 'en-us') "Office config $id"
+    Assert (($add.Channel -eq 'PerpetualVL2024') -eq ($id -like '*2024Volume')) "channel $id"
+}
+$extra=@(Convert-Menu "machine VideoLAN.VLC`nuser Microsoft.VisualStudioCode")
+Assert ($extra.Count -eq 2 -and $extra[1].User -and !$extra[0].User -and $extra[0].Winget -eq 'VideoLAN.VLC') 'WinGet scopes'
+foreach ($bad in 'machine --silent','user ABC.abc;test','machine https://example.com','machine A.B /cmd','fakeapp',"Chrome`nChrome","AnyDesk`nmachine AnyDesk.AnyDesk") {
+    $blocked=$false
+    try { $null=Convert-Menu $bad } catch { $blocked=$true }
+    Assert $blocked "reject $bad"
+}
+$script:apps=@(Convert-Menu "Office2024Standard`nMicrosoft365Business")
+$blocked=$false
+try { Confirm-Choices @(0,1) } catch { $blocked=$true }
+Assert $blocked 'only one edition'
+function Invoke-WebRequest { [pscustomobject]@{Content=$script:body} }
+$script:body="Chrome`nTelegram"
+$Mode='Auto'
+Read-Menu
+$MenuDigest=$script:menuHash
+$Mode='Install'
+Read-Menu
+Assert ($apps.Count -eq 2) 'unchanged catalog accepted'
+$script:body="Telegram`nChrome"
+$blocked=$false
+try { Read-Menu } catch { $blocked=$true }
+Assert $blocked 'changed catalog blocked after elevation'
+Write-Host "$count checks passed in total."
