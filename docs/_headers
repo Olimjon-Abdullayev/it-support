@@ -1,0 +1,5 @@
+/go.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-store
+/go.cmd
+  Content-Disposition: attachment; filename="go.cmd"
