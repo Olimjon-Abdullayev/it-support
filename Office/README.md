@@ -1,4 +1,4 @@
-# Office Setup | Technician guide
+# Office Setup V2 | Technician guide
 
 Use on one spare x64 Windows 11 Pro or Enterprise workstation first. Requires Windows PowerShell 5.1, Active Directory Domain Services, LAN access to a writable domain controller and working time sync. Finish updates and restart first. Keep a working local administrator for recovery. Do not use on a server, Windows Home, ARM, Entra-only devices or a PC already joined to a different domain.
 
@@ -28,16 +28,22 @@ Use on one spare x64 Windows 11 Pro or Enterprise workstation first. Requires Wi
 
 Review software licensing, screenshot sharing, data handling and remote support policy first. No apps are preselected. Never disable hash or signature checks to work around a failure. Check current vendor packages and hashes before each deployment wave. The standard downloads require Internet access. Publisher checks fail closed if the vendor changes signing identity.
 
-## Add a company installer
-Use an IT-managed HTTPS host that returns the installer itself, with no login page, public share token or embedded password. Put private URLs only in a private copy. In Office.ps1 add a row inside $apps. Use the verified SHA-256 of the exact approved binary from your software inventory, not a hash from an untrusted download.
+## Edit the live app list without replacing the launcher
 
-    @{Name='Dispatch'; Match='^Dispatch$'; Url='https://packages.example.org/dispatch.msi'; Hash='REPLACE_WITH_64_HEX_DIGITS'}
+Open [Apps.txt on GitHub](https://github.com/Olimjon-Abdullayev/it-support/edit/office-setup/Office/Apps.txt) and edit the office-setup branch. Save with Commit changes. The next menu fetch uses the published file. GitHub caching can delay a change for several minutes. The bundled Apps.txt is a reference snapshot only. Internet access to raw.githubusercontent.com is required even for the USB app menu. If the list cannot be loaded, setup stops. The join stage works independently from the catalog.
 
-MSIs receive /qn /norestart. For an EXE add Options='vendor documented silent switches'. Set User=$true only for personal installs. Alternatively use a verified machine WinGet ID.
+- Keep one entry per line. Prefix a line with # to hide it. Reorder lines to move entries. Hiding an app never removes installed software. This does not push changes to running PCs.
+- The built-ins are Chrome, RingCentral, Telegram, AnyDesk, Lightshot, Microsoft365Business, Microsoft365Enterprise, Office2024Standard and Office2024ProPlus. Hide all Office editions except your licensed one for faster deployment.
+- To add WinGet apps use the following syntax. First confirm exact ID, publisher, installer scope and silent support on a test PC with winget search and winget show --id 7zip.7zip --exact --source winget.
 
-    @{Name='7-Zip'; Match='^7-Zip'; Winget='7zip.7zip'}
+    machine 7zip.7zip
+    machine VideoLAN.VLC
+    user Microsoft.VisualStudioCode
 
-After reviewing any edits, calculate (Get-FileHash .\Office.ps1 -Algorithm SHA256).Hash and replace the original 64-character digest in all three CMD launchers. Run the local launchers. Command.txt always points to the original release. Keep the original LF line endings for an unmodified copy. Do not store passwords, API keys, personal data, private package locations or company settings in a public repository.
+Only add IDs you trust. Newly added machine packages prompt for IT confirmation. Additional WinGet IDs use --no-upgrade and may report an already-installed package as a nonzero result. Their existing installation state is not detected in the picker. Never put passwords, license keys, private names or package links into this public catalog. Protect repository write access with MFA and review changes. The launcher checks the list is identical at selection and elevation. This is not a publisher signature or a guarantee that a newly listed package is safe. The menu accepts no shell commands, arbitrary URLs or installer switches.
+
+## Microsoft Office
+Select one matching licensed product or skip Office. V2 downloads the Office Deployment Tool from Microsoft, checks its Authenticode publisher, and uses /configure for 64-bit English installations. Microsoft 365 options use O365BusinessRetail or O365ProPlusRetail on Current. LTSC 2024 volume options use Standard2024Volume or ProPlus2024Volume on PerpetualVL2024. Confirm the product ID fits the subscription including Teams entitlement. Other SKUs and architectures need a different configuration. Activation uses your normal licensed account or organization-managed activation. There is no embedded key. Close Office apps first. A different existing Click-to-Run product blocks the install. Check legacy MSI installations manually. This script does not remove existing products or force-close apps.
 
 ## Validation
 Tests.ps1 runs input, integrity and mock join checks. Run it in a separate PowerShell process. The development tests used PowerShell 7 on Linux with simulated Windows commands. Windows 5.1, AD, UAC, DNS changes, WinForms and actual unattended installer behavior require a Windows pilot.
@@ -50,3 +56,6 @@ References
 - https://github.com/microsoft/winget-pkgs/tree/master/manifests/t/Telegram/TelegramDesktop
 - https://github.com/microsoft/winget-pkgs/tree/master/manifests/s/Skillbrains/Lightshot
 - https://github.com/microsoft/winget-pkgs/tree/master/manifests/a/AnyDesk/AnyDesk
+
+- https://learn.microsoft.com/en-us/microsoft-365-apps/deploy/office-deployment-tool-configuration-options
+- https://learn.microsoft.com/en-us/office/ltsc/2024/deploy
